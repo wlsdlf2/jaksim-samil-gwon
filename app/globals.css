@@ -1,0 +1,108 @@
+:root { --ink: #17274a; --soft: #4d5a78; --line: #cfd5e1; --ground: #fff; --bad: #b3261e; --n: 11px; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 17px/1.6 "IBM Plex Sans KR", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, h3, .brand, .name, .hole, .sheet strong { font-family: "Do Hyeon", "IBM Plex Sans KR", sans-serif; font-weight: 400; line-height: 1.15; margin: 0; }
+p { margin: 0; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
+
+.sample { background: var(--ink); color: #fff; padding: 8px 20px; font-size: 14px; text-align: center; }
+.top, main, footer { width: min(100% - 40px, 1040px); margin-inline: auto; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+.top a { text-decoration: none; padding: 6px 0; }
+.brand { font-size: 24px; }
+main { padding: 20px 0 72px; min-height: 62vh; display: grid; gap: 28px; justify-items: start; align-content: start; }
+main > * { width: min(100%, 640px); }
+main > .home { width: 100%; }
+footer { border-top: 1px solid var(--line); padding: 20px 0 40px; font-size: 14px; color: var(--soft); display: grid; gap: 4px; }
+footer a + a { margin-left: 16px; }
+
+.lead { display: grid; gap: 16px; justify-items: start; }
+.lead h1 { font-size: clamp(42px, 11vw, 68px); }
+.lead > p { max-width: 34em; }
+.count { font-weight: 600; }
+.home { display: grid; gap: 32px; }
+
+/* 이어진 표 한 줄. 이음매마다 양쪽에 반원 홈이 있다. */
+.sheet li, .ticket, .stubs li {
+  --notch: radial-gradient(circle var(--n) at var(--n) var(--n), #0000 98%, #000);
+  mask: var(--notch) calc(var(--n) * -1) calc(var(--n) * -1);
+}
+.sheet li + li { border-top: 2px dashed var(--ink); }
+.sheet a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 26px; min-height: 108px; text-decoration: none; }
+.sheet strong { display: block; font-size: 32px; }
+.sheet small { display: block; font-size: 15px; line-height: 1.4; margin-top: 6px; }
+.sheet a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+.holes { display: flex; gap: 8px; flex: none; }
+.hole { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); display: inline-grid; place-items: center; font-size: 20px; line-height: 1; flex: none; }
+.hole.out { background: var(--ground); color: #0000; border-color: #0000; box-shadow: inset 0 2px 3px #17274a80, inset 0 0 0 1px #17274a40; animation: punch .28s ease-out; }
+.small .hole { width: 22px; height: 22px; font-size: 12px; border-width: 1.5px; }
+.small .hole.out { animation: none; }
+@keyframes punch { from { transform: scale(.2); } 70% { transform: scale(1.18); } }
+.sheet .hole { width: 32px; height: 32px; font-size: 17px; }
+
+.ticket { padding: 30px 28px; display: grid; gap: 18px; justify-items: start; }
+.ticket h1, .ticket > h2, .ticket .name { font-size: clamp(32px, 8vw, 44px); }
+.ticket h2 a { text-decoration: none; }
+.ticket header { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding-bottom: 14px; border-bottom: 2px dashed var(--ink); }
+.ticket.desk header h1 { font-size: 26px; }
+.ticket.desk header p { font-weight: 600; }
+.ticket .by { margin-top: -10px; }
+blockquote { margin: 0; border-left: 2px solid var(--ink); padding-left: 14px; }
+cite { display: block; font-style: normal; font-size: 14px; margin-top: 4px; }
+.tasks { display: grid; gap: 14px; }
+.tasks li { display: flex; gap: 14px; align-items: center; }
+.tasks small { display: block; font-size: 14px; line-height: 1.4; }
+.tasks .today { font-weight: 600; }
+.say { font-weight: 600; }
+
+.btn { appearance: none; display: inline-block; border: 2px solid var(--ink); background: var(--ink); color: #fff; font: 600 17px/1.3 "IBM Plex Sans KR", sans-serif; padding: 13px 20px; border-radius: 4px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: #26407a; }
+.btn.quiet { background: #0000; color: var(--ink); }
+.btn.quiet:hover { background: #17274a14; }
+.btn:disabled { opacity: .55; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.error { color: var(--bad); font-weight: 600; background: #fff; padding: 6px 10px; }
+.note, .source { font-size: 14px; color: var(--soft); }
+.ticket .note { color: var(--ink); }
+.wide { display: grid; gap: 2px; }
+
+.sub { font-size: 26px; margin-top: 12px; }
+.others li { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 16px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.others li > div { flex: 1 1 240px; }
+.others h3 { font-size: 22px; }
+.others p { font-size: 15px; color: var(--soft); margin-top: 4px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.mine { display: flex; flex-wrap: wrap; gap: 8px; }
+.mine a { padding: 10px 16px; font-weight: 600; border-radius: 4px; }
+
+.stubs { display: grid; gap: 6px; margin-top: 14px; }
+.stubs li { --n: 7px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; }
+.stubs small { margin-left: 8px; font-size: 14px; }
+
+.rates { display: grid; gap: 22px; }
+.rates h2 { font-size: 24px; margin-bottom: 6px; }
+.bar { display: block; height: 26px; background: #eef1f6; }
+.bar i { display: block; height: 100%; }
+table { border-collapse: collapse; }
+caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+th, td { text-align: left; padding: 10px 8px 10px 0; border-top: 1px solid var(--line); font-weight: 400; }
+td, thead th + th { text-align: right; font-variant-numeric: tabular-nums; }
+.prose { display: grid; gap: 14px; }
+.prose h1 { font-size: 40px; }
+.prose h2 { font-size: 24px; margin-top: 14px; }
+
+@media (min-width: 900px) {
+  .home { grid-template-columns: 1fr 1fr; gap: 40px 64px; align-items: start; padding-top: 24px; }
+  .home .wide { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .sheet a { padding: 18px 20px; gap: 10px; }
+  .sheet strong { font-size: 27px; }
+  .sheet .hole { width: 26px; height: 26px; font-size: 14px; }
+  .holes { gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { .hole.out { animation: none; } }

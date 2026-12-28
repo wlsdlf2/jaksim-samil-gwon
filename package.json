@@ -1,0 +1,27 @@
+{
+  "name": "jaksim-samil-gwon",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "collect": "node --env-file=.env.local scripts/collect.mjs"
+  },
+  "dependencies": {
+    "@fontsource/do-hyeon": "^6.0.0",
+    "@fontsource/ibm-plex-sans-kr": "^6.0.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}
