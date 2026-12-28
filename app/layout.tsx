@@ -4,6 +4,7 @@ import "@fontsource/ibm-plex-sans-kr/600.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { MyLink } from "@/components/MyLink";
 import { isSample } from "@/lib/db";
 import { siteUrl } from "@/lib/links";
 
@@ -23,7 +24,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {isSample && <p className="sample">예시 자료로 보는 화면입니다. 실제 추천이 아닙니다.</p>}
         <header className="top">
           <Link href="/" className="brand">작심삼일권</Link>
-          <Link href="/board">연장률</Link>
+          <nav>
+            <MyLink />
+            <Link href="/board">연장률</Link>
+          </nav>
         </header>
         <main>{children}</main>
         <footer>

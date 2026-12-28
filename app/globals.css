@@ -12,6 +12,7 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .top, main, footer { width: min(100% - 40px, 1040px); margin-inline: auto; }
 .top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
 .top a { text-decoration: none; padding: 6px 0; }
+.top nav { display: flex; gap: 20px; }
 .brand { font-size: 24px; }
 main { padding: 20px 0 72px; min-height: 62vh; display: grid; gap: 28px; justify-items: start; align-content: start; }
 main > * { width: min(100%, 640px); }
@@ -79,7 +80,9 @@ cite { display: block; font-style: normal; font-size: 14px; margin-top: 4px; }
 .others p { font-size: 15px; color: var(--soft); margin-top: 4px; }
 .links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .mine { display: flex; flex-wrap: wrap; gap: 8px; }
-.mine a { padding: 10px 16px; font-weight: 600; border-radius: 4px; }
+.mine a { padding: 10px 16px; font-weight: 600; border-radius: 4px; line-height: 1.4; }
+.mine small { display: block; font-size: 14px; font-weight: 400; }
+.keep { display: grid; gap: 8px; justify-items: start; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 12px; }
 
 .stubs { display: grid; gap: 6px; margin-top: 14px; }
 .stubs li { --n: 7px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; }

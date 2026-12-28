@@ -15,9 +15,9 @@ export default async function Home() {
     <div className="home">
       <section className="lead">
         <h1>새해 결심,<br />3일치만 끊으세요</h1>
+        <MyTickets />
         <p>AI가 이번 주 추천한 앱이나 책으로 3일만 해 보세요. 3일권은 무료이고 로그인도 없습니다. 작심삼일도 122번이면 1년입니다.</p>
         {every && <p>{every}</p>}
-        <MyTickets />
         {board.active > 0 && <p className="count">지금 {board.active.toLocaleString()}명이 3일권을 쓰고 있습니다.</p>}
       </section>
       <ul className="sheet">

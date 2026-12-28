@@ -7,6 +7,7 @@ import { findResolution, stock } from "@/lib/resolutions";
 import { dateLabel, dayOf, phaseOf, punchCount, punched, seqLabel } from "@/lib/ticket";
 import type { Journey, Pick } from "@/lib/types";
 import { Holes } from "./Holes";
+import { KeepAddress, useInApp } from "./KeepAddress";
 import { ShareButton } from "./ShareButton";
 import { EntityLink, Source } from "./Source";
 
@@ -15,6 +16,7 @@ export function TicketDesk({ token, initial, picks }: { token: string; initial: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [choosing, setChoosing] = useState(false);
+  const inApp = useInApp();
   const r = findResolution(journey.resolution)!;
   const ticket = journey.tickets.at(-1)!;
   const past = journey.tickets.slice(0, -1).reverse();
@@ -49,6 +51,7 @@ export function TicketDesk({ token, initial, picks }: { token: string; initial: 
 
   return (
     <>
+      {inApp && <KeepAddress token={token} inApp />}
       <article className="ticket desk" style={{ background: stock[r.key] }}>
         <header>
           <h1>{r.label} 3일권</h1>
@@ -95,7 +98,7 @@ export function TicketDesk({ token, initial, picks }: { token: string; initial: 
         {phase !== "decide" && <a className="btn quiet" href={`/api/alarm?token=${token}`}>저녁 9시 알림 받기</a>}
         <ShareButton url={`/s/${journey.share_id}`} text={`${r.label} 3일권 ${ticket.seq}장째 쓰는 중`} />
       </div>
-      <p className="note">이 화면의 주소가 내 표입니다. 즐겨찾기에 넣어 두면 다른 기기에서도 열 수 있습니다. 친구에게는 주소 대신 위 버튼으로 보내세요.</p>
+      {!inApp && <KeepAddress token={token} inApp={false} />}
 
       {past.length > 0 && (
         <section>
