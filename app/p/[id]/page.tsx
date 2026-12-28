@@ -6,6 +6,7 @@ import { Source } from "@/components/Source";
 import { StartButton } from "@/components/StartButton";
 import { getBoard, getPick, MIN_SAMPLE } from "@/lib/db";
 import { entityUrl, searchUrl } from "@/lib/links";
+import { recordText } from "@/lib/record.mjs";
 import { findResolution, stock } from "@/lib/resolutions";
 
 export const revalidate = 300;
@@ -32,7 +33,7 @@ export default async function PickPage({ params }: Props) {
     <>
       <article className="ticket first" style={{ background: stock[r.key] }}>
         <h1>{p.name}</h1>
-        <p className="by">AI {p.ai_total}곳 중 {p.ai_count}곳이 말했습니다.</p>
+        <p className="by">AI {p.ai_total}곳 중 {p.ai_count}곳이 말했습니다.{recordText(p) && <><br />{recordText(p)}</>}</p>
         {p.quote && <blockquote>{p.quote}<cite>{p.quote_ai}</cite></blockquote>}
         <p>{rate
           ? `3일을 해 본 ${rate.ended.toLocaleString()}장 가운데 ${rate.rate}%가 연장했습니다.`

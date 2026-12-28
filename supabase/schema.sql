@@ -19,6 +19,10 @@ create table if not exists picks (
   unique (resolution, entity_id)
 );
 alter table picks add column if not exists listed boolean not null default true;
+alter table picks add column if not exists trials_4w int;       -- 4주 동안 물은 횟수
+alter table picks add column if not exists mentions_4w int;     -- 그 가운데 이 추천이 나온 횟수
+alter table picks add column if not exists week_mentions int;   -- 이번 주 답변 중 이 추천을 말한 수
+alter table picks add column if not exists questions jsonb;     -- 집계에 쓴 질문 [{slug, text}]
 
 create table if not exists journeys (
   token      text primary key default replace(gen_random_uuid()::text, '-', ''),
@@ -72,15 +76,19 @@ begin
   update picks set listed = false
   where resolution in (select x->>'resolution' from jsonb_array_elements(p_rows) x);
   insert into picks (resolution, entity_id, slug, name, week_start, position, ai_count, ai_total,
-                     question_slug, question_text, quote, quote_ai)
+                     question_slug, question_text, quote, quote_ai,
+                     trials_4w, mentions_4w, week_mentions, questions)
   select r.resolution, r.entity_id, r.slug, r.name, r.week_start, r.position, r.ai_count, r.ai_total,
-         r.question_slug, r.question_text, r.quote, r.quote_ai
+         r.question_slug, r.question_text, r.quote, r.quote_ai,
+         r.trials_4w, r.mentions_4w, r.week_mentions, r.questions
   from jsonb_populate_recordset(null::picks, p_rows) r
   on conflict (resolution, entity_id) do update set
     slug = excluded.slug, name = excluded.name, week_start = excluded.week_start,
     position = excluded.position, ai_count = excluded.ai_count, ai_total = excluded.ai_total,
     question_slug = excluded.question_slug, question_text = excluded.question_text,
-    quote = excluded.quote, quote_ai = excluded.quote_ai, listed = true;
+    quote = excluded.quote, quote_ai = excluded.quote_ai,
+    trials_4w = excluded.trials_4w, mentions_4w = excluded.mentions_4w,
+    week_mentions = excluded.week_mentions, questions = excluded.questions, listed = true;
   get diagnostics n = row_count;
   return n;
 end $$;

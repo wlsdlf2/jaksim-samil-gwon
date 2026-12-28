@@ -6,7 +6,7 @@ export const siteUrl = (
 ).replace(/\/$/, "");
 
 const GENRANK = "https://www.genrank.com/ko-kr";
-export const questionUrl = (p: Pick) => `${GENRANK}/q/${encodeURIComponent(p.question_slug)}`;
+export const questionUrl = (slug: string) => `${GENRANK}/q/${encodeURIComponent(slug)}`;
 export const entityUrl = (p: Pick) => `${GENRANK}/e/${encodeURIComponent(p.slug)}`;
 export const searchUrl = (p: Pick, noun: string) =>
   `https://search.naver.com/search.naver?query=${encodeURIComponent(`${p.name} ${noun}`)}`;

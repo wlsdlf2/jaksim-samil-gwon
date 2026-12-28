@@ -3,6 +3,7 @@
 //   node --env-file=.env.local scripts/collect.mjs --dry   저장하지 않고 화면에만 출력
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { sumCells } from "../lib/record.mjs";
 
 const API = "https://www.genrank.com/api/v2";
 const PER_RESOLUTION = 8;
@@ -64,20 +65,23 @@ export function quoteFor(name, text, names = [name]) {
   return best;
 }
 
-// 결심 하나의 질문 결과들 -> 추천 목록. AI 여러 곳이 부른 것이 먼저, 같으면 답에서 앞선 것이 먼저.
+// 결심 하나의 질문 결과들 -> 추천 목록. AI 여러 곳이 부른 것이 먼저, 같으면 4주 동안 자주 나온 것, 그다음 답에서 앞선 것.
 export function buildPicks(resolution, results, skip = []) {
   const week = results.map((r) => r.week_start).sort().at(-1);
   const current = results.filter((r) => r.week_start === week);
   const answered = new Set();
   const found = new Map();
+  const cells = sumCells(current);
+  const questions = current.map((r) => ({ slug: r.question.slug, text: r.question.text }));
   for (const result of current) {
     const names = new Map((result.models ?? []).map((m) => [m.model_id, m.name]));
     for (const res of result.responses ?? []) {
       if (res.status !== "ok" || !res.response_text) continue;
       answered.add(res.model_id);
       for (const e of res.entities ?? []) {
-        const item = found.get(e.id) ?? { e, ais: new Set(), ranks: [], question: result.question };
+        const item = found.get(e.id) ?? { e, ais: new Set(), answers: new Set(), ranks: [], question: result.question };
         item.ais.add(res.model_id);
+        item.answers.add(`${result.question.slug} ${res.model_id}`);
         item.ranks.push(e.rank ?? 99);
         const q = quoteFor(e.name, res.response_text, res.entities.map((x) => x.name));
         if (q && (!item.quote || q.score > item.score)) {
@@ -88,15 +92,24 @@ export function buildPicks(resolution, results, skip = []) {
     }
   }
   const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  // 4주 합이 이번 주 언급보다 작으면 셀이 빠진 것이므로 추정하지 않고 비운다.
+  const count = (x) => {
+    const mentions = cells?.mentions.get(x.e.id);
+    return mentions >= x.answers.size
+      ? { trials_4w: cells.trials, mentions_4w: mentions, week_mentions: x.answers.size }
+      : { trials_4w: null, mentions_4w: null, week_mentions: null };
+  };
   return [...found.values()]
     .filter((x) => !skip.includes(x.e.name))
-    .sort((a, b) => b.ais.size - a.ais.size || mean(a.ranks) - mean(b.ranks))
+    .map((x) => ({ ...x, four: count(x) }))
+    .sort((a, b) => b.ais.size - a.ais.size || (b.four.mentions_4w ?? -1) - (a.four.mentions_4w ?? -1) || mean(a.ranks) - mean(b.ranks))
     .slice(0, PER_RESOLUTION)
     .map((x, i) => ({
       resolution, entity_id: x.e.id, slug: x.e.slug, name: x.e.name.replace(/\s*\((?:소설|책|도서|앱)\)$/, ""), week_start: week,
       position: i + 1, ai_count: x.ais.size, ai_total: answered.size,
       question_slug: x.question.slug, question_text: x.question.text,
       quote: x.quote ?? null, quote_ai: x.quoteAi ?? null,
+      ...x.four, questions,
     }));
 }
 
@@ -131,7 +144,10 @@ async function main() {
     const picks = buildPicks(r.key, results, r.skip.map((x) => x.name));
     if (picks.length < 3) throw new Error(`${r.label}: 추천이 ${picks.length}개뿐이라 저장하지 않습니다.`);
     console.log(`\n${r.label} (${picks[0].week_start})`);
-    for (const p of picks) console.log(`  ${p.position}. ${p.name}  AI ${p.ai_count}/${p.ai_total}\n     ${p.quote ?? "(인용 없음)"}`);
+    for (const p of picks) {
+      const four = p.trials_4w == null ? "4주 기록 없음" : `4주 ${p.mentions_4w}/${p.trials_4w}, 이번 주 ${p.week_mentions}`;
+      console.log(`  ${p.position}. ${p.name}  AI ${p.ai_count}/${p.ai_total}  ${four}\n     ${p.quote ?? "(인용 없음)"}`);
+    }
     rows.push(...picks);
   }
   if (dry) return;

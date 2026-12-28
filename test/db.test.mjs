@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { sampleRows } from "../lib/sample.mjs";
 
 const db = new PGlite();
+const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
 const call = async (sql, args = []) => (await db.query(`select ${sql} as r`, args)).rows[0].r;
 const day = (d) => db.exec(`select set_config('app.today', '${d}', false)`);
 let picks, ip = 0;
@@ -15,11 +16,31 @@ const start = async (res = "move", i = 0) => {
 
 before(async () => {
   await db.exec("create role anon; create role authenticated; create role service_role;");
-  const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
   await db.exec(schema);
   await db.exec(schema); // 두 번 실행해도 된다
   assert.equal(await call("save_picks($1::jsonb)", [JSON.stringify(sampleRows)]), 16);
   picks = await call("list_picks()");
+});
+
+test("4주 기록과 질문 목록이 저장되고 조회된다", async () => {
+  const [row] = (await call("list_picks()")).filter((p) => p.resolution === "lang");
+  assert.deepEqual([row.trials_4w, row.mentions_4w, row.week_mentions], [24, 24, 6]);
+  assert.deepEqual(row.questions, [{ slug: "sample", text: "예시 질문입니다" }]);
+  assert.deepEqual(await call("get_pick($1)", [row.id]), row);
+});
+
+test("스키마를 다시 실행해도 자료가 남는다. 새 컬럼이 없던 DB에도 된다", async () => {
+  await db.exec(schema);
+  assert.deepEqual(await call("list_picks()"), picks);
+  const old = new PGlite();
+  await old.exec("create role anon; create role authenticated; create role service_role;");
+  await old.exec(schema);
+  await old.query("select save_picks($1::jsonb)", [JSON.stringify(sampleRows)]);
+  await old.exec("alter table picks drop column trials_4w, drop column mentions_4w, drop column week_mentions, drop column questions");
+  await old.exec(schema);
+  const rows = (await old.query("select name, trials_4w from picks")).rows;
+  assert.equal(rows.length, 16);
+  assert.ok(rows.every((r) => r.trials_4w === null));
 });
 
 test("하루에 한 칸만, 여러 번 눌러도 같다", async () => {

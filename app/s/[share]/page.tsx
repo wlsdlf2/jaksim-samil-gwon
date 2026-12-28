@@ -6,7 +6,7 @@ import { Holes } from "@/components/Holes";
 import { Source } from "@/components/Source";
 import { getShare } from "@/lib/db";
 import { findResolution, stock } from "@/lib/resolutions";
-import { punchCount } from "@/lib/ticket";
+import { punchCount, seqLabel } from "@/lib/ticket";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ share: string }> };
@@ -31,7 +31,7 @@ export default async function Share({ params }: Props) {
   return (
     <>
       <article className="ticket desk" style={{ background: stock[r.key] }}>
-        <header><h1>{r.label} 3일권</h1><p>{t.seq}장째</p></header>
+        <header><h1>{r.label} 3일권</h1><p>{seqLabel(t.seq)}</p></header>
         <p className="name">{t.pick.name}</p>
         <Holes punches={t.punches} />
         <p className="say">지금까지 {total}일 했습니다.</p>

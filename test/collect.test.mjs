@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { everyText, headline, isNew, recordText } from "../lib/record.mjs";
 import { buildPicks, quoteFor } from "../scripts/collect.mjs";
 
 const ent = (id, name, rank) => ({ id, slug: id, name, rank });
@@ -68,4 +69,56 @@ test("지은이 줄과 섞어 쓰라는 문장은 인용하지 않는다", () =>
   assert.equal(pickQuote("아주 작은 습관의 힘", title), undefined);
   assert.equal(pickQuote("아주 작은 습관의 힘", `${title}\n- 특징: 하루 1%씩 나아지는 방법을 알려 줍니다.`), "하루 1%씩 나아지는 방법을 알려 줍니다.");
   assert.equal(pickQuote("Pimsleur", "예를 들어 듀올링고로 매일 습관을 만들고, 말하기는 italki나 Pimsleur로 보완하는 식입니다."), undefined);
+});
+
+// 4주 기록
+const cell = (entity_id, model_id, trials, mentions) => ({ entity_id, model_id, trials, mentions });
+const counted = (slug, responses, cells) => ({ ...result(slug, "2026-12-27", responses), cells_4w: { cells } });
+const said = (model_id, ...ids) => answer(model_id, "답", ids.map((id, i) => ent(id, id, i + 1)));
+
+test("0번 행이 빠져도 trials는 질문·AI마다 가장 큰 값을 한 번만 더한다", () => {
+  const rows = buildPicks("move", [counted("q1", [said("a", "x", "y"), said("b", "x")], [
+    cell("x", "a", 4, 4), cell("y", "a", 3, 1), cell("x", "b", 4, 2), // y의 b 행은 없다
+  ])]);
+  assert.deepEqual(rows.map((r) => [r.name, r.trials_4w, r.mentions_4w, r.week_mentions]), [["x", 8, 6, 2], ["y", 8, 1, 1]]);
+});
+
+test("질문 두 개는 합치고, AI 수가 같으면 4주에 자주 나온 것이 먼저다", () => {
+  const rows = buildPicks("move", [
+    counted("q1", [said("a", "x", "y")], [cell("x", "a", 4, 1), cell("y", "a", 4, 4)]),
+    counted("q2", [said("a", "x", "y")], [cell("x", "a", 4, 2), cell("y", "a", 4, 4)]),
+  ]);
+  assert.deepEqual(rows.map((r) => [r.name, r.trials_4w, r.mentions_4w, r.week_mentions]), [["y", 8, 8, 2], ["x", 8, 3, 2]]);
+  assert.deepEqual(rows[0].questions, [{ slug: "q1", text: "q1?" }, { slug: "q2", text: "q2?" }]);
+});
+
+test("cells_4w가 없거나 합이 이번 주보다 작으면 세 값 모두 null", () => {
+  const nulls = [null, null, null];
+  const values = (r) => [r.trials_4w, r.mentions_4w, r.week_mentions];
+  const none = buildPicks("move", [result("q", "2026-12-27", [said("a", "x")])]);
+  assert.deepEqual(values(none[0]), nulls);
+  const half = buildPicks("move", [counted("q1", [said("a", "x")], [cell("x", "a", 4, 4)]), result("q2", "2026-12-27", [said("a", "x")])]);
+  assert.deepEqual(values(half[0]), nulls);
+  const short = buildPicks("move", [counted("q", [said("a", "x"), said("b", "x")], [cell("x", "a", 4, 1)])]);
+  assert.deepEqual(values(short[0]), nulls);
+});
+
+const rec = (name, trials_4w, mentions_4w, week_mentions) => ({ name, ai_total: 6, trials_4w, mentions_4w, week_mentions, questions: [{ slug: "q", text: "q?" }] });
+
+test("매번 나온 추천 판별", () => {
+  const all = rec("가", 24, 24, 6), some = rec("나", 24, 17, 4);
+  assert.equal(headline([all, some], "앱"), "지난 4주 동안 AI에게 24번 물었습니다. 한 번도 빠지지 않은 앱은 가뿐입니다.");
+  assert.match(headline([all, all], "앱"), /앱은 2개입니다\.$/);
+  assert.match(headline([some], "책"), /매번 나온 책은 없습니다\. 가장 자주 나온 책도 17번입니다\.$/);
+  assert.equal(headline([all, rec("다", null, null, null)], "앱"), null);
+  assert.equal(everyText([some]), null);
+  assert.match(everyText([all, some]), /추천은 가뿐입니다\.$/);
+});
+
+test("지난 3주에 없던 추천 판별", () => {
+  assert.equal(isNew(rec("가", 24, 3, 3)), true);
+  assert.equal(isNew(rec("나", 24, 4, 3)), false); // 지난 주에도 나왔다
+  assert.equal(isNew(rec("다", 6, 3, 3)), false);  // 지난 기록이 없다
+  assert.equal(recordText(rec("가", 24, 3, 3)), "4주 동안 24번 중 3번 나옴. 지난 3주에는 나오지 않다가 이번 주에 나온 추천");
+  assert.equal(recordText(rec("라", null, null, null)), null);
 });

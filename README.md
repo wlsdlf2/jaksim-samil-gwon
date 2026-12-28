@@ -17,7 +17,7 @@ npm test        # DB 규칙과 수집기 테스트
 ## 어떻게 움직이나
 
 1. 매주 월·화 GitHub Actions가 GenRank.com API에서 결심별 질문의 답을 받습니다.
-2. AI 몇 곳이 말했는지 세어 많은 순서로 8개까지 Supabase에 저장합니다.
+2. AI 몇 곳이 말했는지 세어 많은 순서로(같으면 4주 동안 자주 나온 순서로) 8개까지 Supabase에 저장합니다. 4주 동안 물은 횟수와 나온 횟수, 집계에 쓴 질문도 함께 저장합니다.
 3. 이용자가 결심을 고르면 3일권을 한 장 발급합니다. 하루 한 칸만 뚫을 수 있습니다.
 4. 3일이 끝나면 연장하거나 갈아탑니다. 이 선택을 모아 추천별 3일 뒤 연장률을 냅니다. 30장이 모이기 전에는 비율을 숨깁니다.
 
@@ -27,7 +27,9 @@ npm test        # DB 규칙과 수집기 테스트
 
 | 경로 | 쓰는 곳 | 호출하는 코드 |
 | --- | --- | --- |
-| `GET /api/v2/questions/{slug}/results?language=ko` | 추천 목록, 말한 AI 수, 인용문 한 문장, 측정 주 | `scripts/collect.mjs` |
+| `GET /api/v2/questions/{slug}/results?language=ko` | 추천 목록, 말한 AI 수, 인용문 한 문장, 측정 주, 4주 언급 기록(`cells_4w`) | `scripts/collect.mjs` |
+
+`cells_4w`의 `cells`는 AI·추천별 `trials`(물은 횟수)와 `mentions`(나온 횟수)입니다. `trials`는 질문·AI마다 가장 큰 값을 한 번만 더합니다. `cells_4w`가 없거나 `mentions` 합이 이번 주 언급보다 작으면 추정하지 않고 비워 둡니다.
 
 질문은 `config/resolutions.json`에 있고 한 번 수집에 7건을 씁니다. 3일 동안 할 일은 직접 정한 문구입니다.
 

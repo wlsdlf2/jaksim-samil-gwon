@@ -16,6 +16,9 @@ export function phaseOf(t: Ticket, today: string): Phase {
   return punched(t, day) ? "done-today" : "open";
 }
 
+/** 3일권 122장이면 366일. 그 안에서는 몇 장 가운데 몇째인지 보여 준다. */
+export const seqLabel = (seq: number) => (seq <= 122 ? `${seq}장째 / 122장` : `${seq}장째`);
+
 /** 표의 n일차 날짜를 "1월 5일"로 */
 export function dateLabel(t: Ticket, day: number) {
   const d = new Date(at(t.start_date) + (day - 1) * DAY);

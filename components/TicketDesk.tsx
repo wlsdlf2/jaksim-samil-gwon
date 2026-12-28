@@ -4,11 +4,11 @@ import { searchUrl } from "@/lib/links";
 import { saveMine } from "@/lib/mine";
 import { post } from "@/lib/post";
 import { findResolution, stock } from "@/lib/resolutions";
-import { dateLabel, dayOf, phaseOf, punchCount, punched } from "@/lib/ticket";
+import { dateLabel, dayOf, phaseOf, punchCount, punched, seqLabel } from "@/lib/ticket";
 import type { Journey, Pick } from "@/lib/types";
 import { Holes } from "./Holes";
 import { ShareButton } from "./ShareButton";
-import { Source } from "./Source";
+import { EntityLink, Source } from "./Source";
 
 export function TicketDesk({ token, initial, picks }: { token: string; initial: Journey; picks: Pick[] }) {
   const [journey, setJourney] = useState(initial);
@@ -52,7 +52,7 @@ export function TicketDesk({ token, initial, picks }: { token: string; initial: 
       <article className="ticket desk" style={{ background: stock[r.key] }}>
         <header>
           <h1>{r.label} 3일권</h1>
-          <p>{ticket.seq}장째</p>
+          <p>{seqLabel(ticket.seq)}</p>
         </header>
         <p className="name">{ticket.pick.name}</p>
         <ol className="tasks">
@@ -83,7 +83,7 @@ export function TicketDesk({ token, initial, picks }: { token: string; initial: 
         <ul className="others">
           {others.map((p) => (
             <li key={p.id}>
-              <div><h3>{p.name}</h3><p>AI {p.ai_count}곳{used.has(p.id) ? ", 전에 써 봄" : ""}{p.quote && <>, “{p.quote}”</>}</p></div>
+              <div><h3>{p.name}</h3><p>AI {p.ai_count}곳{used.has(p.id) ? ", 전에 써 봄" : ""}{p.quote && <>, “{p.quote}”</>}</p><p><EntityLink pick={p} /></p></div>
               <button className="btn quiet" disabled={busy} onClick={() => send("/api/decide", { action: "switch", pickId: p.id })}>이걸로 갈아타기</button>
             </li>
           ))}
