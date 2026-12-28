@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { listPicks } from "@/lib/db";
+import { askedText } from "@/lib/record.mjs";
 import { resolutions } from "@/lib/resolutions";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = { title: "데이터와 개인정보", description: "추천이 어디서 왔고, 무엇을 저장하는지 적었습니다.", alternates: { canonical: "/about" } };
 
-export default function About() {
+export default async function About() {
+  const asked = askedText(await listPicks());
   return (
     <div className="prose">
       <h1>데이터와 개인정보</h1>
@@ -15,7 +20,8 @@ export default function About() {
       )}
       <p>로그인한 사람이 AI에게 직접 물었을 때의 답과는 다를 수 있습니다.</p>
       <h2>4주 숫자는 어떻게 세나요</h2>
-      <p>“4주 동안 n번 중 m번 나옴”의 n은 그 결심의 질문마다, AI마다, 최근 4주 동안 물은 횟수를 모두 더한 값입니다. m은 그 가운데 그 앱이나 책이 답에 나온 횟수입니다. 질문이 두 개인 결심은 둘을 합칩니다. 값을 확인할 수 없으면 적지 않습니다. 자주 나왔다는 횟수일 뿐 품질 점수가 아닙니다.</p>
+      <p>“4주 동안 n번 중 m번 나옴”의 n은 그 결심의 질문마다, AI마다, 최근 4주 동안 물은 횟수를 모두 더한 값입니다. m은 그 가운데 그 앱이나 책이 답에 나온 횟수입니다. 질문이 두 개인 결심은 둘을 합칩니다. 값을 확인할 수 없으면 적지 않습니다.</p>
+      <p>{asked && `${asked} `}많이 나왔다고 더 좋다는 뜻은 아닙니다.</p>
       <h2>무엇을 저장하나요</h2>
       <p>이름, 연락처, 계정은 받지 않습니다. 어떤 3일권을 언제 끊었고 어느 칸을 뚫었는지만 저장합니다. 이 기록은 연장률을 셀 때도 씁니다.</p>
       <p>한 사람이 표를 지나치게 많이 끊는 것을 막으려고, 인터넷 주소를 알아볼 수 없게 바꾼 값과 그날 끊은 횟수를 둡니다. 다음 날 누군가 표를 끊을 때 지워집니다. 표로 돌아가는 주소는 쓰고 있는 브라우저에도 저장합니다.</p>

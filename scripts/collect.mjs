@@ -43,6 +43,20 @@ const HEARSAY = /소개가 많|소개되어|거론|꼽힙니다|꼽혀|언급|�
 const MIXED = /^예를 들어|보완하|병행|조합/; // 다른 추천과 섞어 쓰라는 말
 const LABEL = /^(?:특징|장점|강점|추천 이유|추천 대상|핵심|내용|이유)\s*[:：]\s*/;
 
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * 다른 이름과 "나/이나/또는"으로 나란히 묶였는가. 상대는 답에 나온 이름이나 영어 이름일 때만 이름으로 본다.
+ * 그래서 "언제나", "누구나"는 걸리지 않는다.
+ */
+function pairedWithOther(sentence, name, names) {
+  const plain = sentence.replace(/\s*\([^)]*\)/g, "").replace(/[『』《》「」"“”]/g, "");
+  const mine = formsOf(name).map(escape).join("|");
+  const other = [...names.filter((n) => n !== name).flatMap(formsOf).map(escape), "[A-Za-z][A-Za-z0-9.+&'-]*"].join("|");
+  const joint = "(?:(?:이)?나\\s+|\\s*또는\\s+)";
+  return new RegExp(`(?:${other})${joint}(?:${mine})|(?:${mine})${joint}(?:${other})`).test(plain);
+}
+
 /**
  * 추천마다 옮길 문장 하나를 고른다. 이름만 적힌 제목 줄은 쓰지 않고, 그 아래 설명 문장을 쓴다.
  * 전문은 옮기지 않고 GenRank.com 링크로 읽게 한다.
@@ -52,7 +66,7 @@ export function quoteFor(name, text, names = [name]) {
   let best;
   const offer = (raw, bonus) => {
     const s = raw.replace(LABEL, "");
-    if (s.length < 15 || s.length > 90 || !COMPLETE.test(s) || /https?:/.test(s) || MIXED.test(s)) return;
+    if (s.length < 15 || s.length > 90 || !COMPLETE.test(s) || /https?:/.test(s) || MIXED.test(s) || pairedWithOther(s, name, names)) return;
     const score = bonus - (HEARSAY.test(s) ? 2 : 0) + (s.length >= 25 && s.length <= 70 ? 1 : 0);
     if (!best || score > best.score) best = { quote: s, score };
   };

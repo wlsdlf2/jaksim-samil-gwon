@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { everyText, headline, isNew, recordText } from "../lib/record.mjs";
+import { askedText, contrastText, headline, isNew, josa, recordText } from "../lib/record.mjs";
 import { buildPicks, quoteFor } from "../scripts/collect.mjs";
 
 const ent = (id, name, rank) => ({ id, slug: id, name, rank });
@@ -107,12 +107,53 @@ const rec = (name, trials_4w, mentions_4w, week_mentions) => ({ name, ai_total: 
 
 test("매번 나온 추천 판별", () => {
   const all = rec("가", 24, 24, 6), some = rec("나", 24, 17, 4);
-  assert.equal(headline([all, some], "앱"), "지난 4주 동안 AI에게 24번 물었습니다. 한 번도 빠지지 않은 앱은 가뿐입니다.");
-  assert.match(headline([all, all], "앱"), /앱은 2개입니다\.$/);
-  assert.match(headline([some], "책"), /매번 나온 책은 없습니다\. 가장 자주 나온 책도 17번입니다\.$/);
-  assert.equal(headline([all, rec("다", null, null, null)], "앱"), null);
-  assert.equal(everyText([some]), null);
-  assert.match(everyText([all, some]), /추천은 가뿐입니다\.$/);
+  assert.equal(headline([all, some], "앱", "써 보고"), "지난 4주 동안 AI에게 24번 물었습니다. 한 번도 빠지지 않은 앱은 가뿐입니다.");
+  assert.match(headline([all, all], "앱", "써 보고"), /앱은 2개입니다\.$/);
+});
+
+test("90% 경계: 넘으면 여기서 시작, 모자라면 가장 자주 나왔다고만 한다", () => {
+  assert.equal(headline([rec("클럽", 40, 36, 6), rec("나", 40, 9, 2)], "앱", "써 보고"),
+    "AI에게 40번 물었더니 36번은 클럽을 말했습니다. 고민하지 말고 여기서 시작하세요.");
+  assert.equal(headline([rec("듀오링고", 40, 35, 6)], "앱", "써 보고"),
+    "지난 4주 동안 AI에게 40번 물었더니 듀오링고가 35번으로 가장 자주 나왔습니다.");
+});
+
+test("절반 경계: 딱 절반은 사이, 모자라면 읽어 보고 고른다", () => {
+  assert.equal(headline([rec("원씽", 48, 24, 6)], "책", "읽어 보고"), "지난 4주 동안 AI에게 48번 물었더니 원씽이 24번으로 가장 자주 나왔습니다.");
+  assert.equal(headline([rec("원씽", 48, 23, 6)], "책", "읽어 보고"),
+    "AI에게 48번 물었는데 가장 많이 나온 책도 23번뿐입니다. 정답이 없으니 3일씩 읽어 보고 고르세요.");
+});
+
+test("동률이면 이름을 모두 쓴다", () => {
+  assert.equal(headline([rec("뱅크샐러드", 48, 45, 11), rec("편한가계부", 48, 45, 11)], "앱", "써 보고"),
+    "AI에게 48번 물었더니 45번은 뱅크샐러드, 편한가계부를 말했습니다. 이 중 하나로 시작하세요.");
+});
+
+test("영어 이름의 조사", () => {
+  assert.equal(josa("Babbel", "을/를"), "Babbel을");
+  assert.equal(josa("Speak", "이/가"), "Speak가");
+});
+
+test("값이 없으면 문장을 만들지 않는다", () => {
+  const none = rec("다", null, null, null);
+  assert.equal(headline([rec("가", 24, 24, 6), none], "앱", "써 보고"), null);
+  assert.equal(headline([], "앱", "써 보고"), null);
+  assert.equal(contrastText([{ label: "운동", noun: "앱", picks: [none] }, { label: "독서", noun: "책", picks: [rec("책", 48, 22, 5)] }]), null);
+  assert.equal(askedText([none]), null);
+});
+
+test("첫 화면 문장은 앱이 모두 90% 이상이고 책이 절반 미만일 때만", () => {
+  const g = (label, noun, n, m) => ({ label, noun, picks: [rec("가", n, m, 1)] });
+  const week = (app, book) => contrastText([g("운동", "앱", 40, 40), g("가계부", "앱", 40, app), g("독서", "책", 48, book)]);
+  assert.equal(week(36, 23), "운동 앱은 AI의 답이 거의 같았고, 책은 제각각이었습니다. 어느 쪽이든 3일만 해 보면 압니다.");
+  assert.equal(week(35, 23), null);
+  assert.equal(week(36, 24), null);
+});
+
+test("횟수 설명은 질문 2개를 4주 모두 물은 값일 때만", () => {
+  const two = (n) => ({ ...rec("가", n, 1, 1), questions: [{ slug: "a", text: "a" }, { slug: "b", text: "b" }] });
+  assert.equal(askedText([two(48)]), "48번은 질문 2개를 AI 6곳에 4주 동안 매주 물은 횟수입니다.");
+  assert.equal(askedText([two(47)]), null);
 });
 
 test("지난 3주에 없던 추천 판별", () => {
@@ -121,4 +162,18 @@ test("지난 3주에 없던 추천 판별", () => {
   assert.equal(isNew(rec("다", 6, 3, 3)), false);  // 지난 기록이 없다
   assert.equal(recordText(rec("가", 24, 3, 3)), "4주 동안 24번 중 3번 나옴. 지난 3주에는 나오지 않다가 이번 주에 나온 추천");
   assert.equal(recordText(rec("라", null, null, null)), null);
+});
+
+test("다른 이름과 나/이나/또는으로 묶인 문장은 인용하지 않는다", () => {
+  const names = ["HelloTalk", "아이토키"];
+  for (const s of [
+    "실제 대화 연습을 원한다면 italki나 HelloTalk와 같은 언어 교환 앱을 고려할 수 있습니다.",
+    "원어민과 대화하려면 HelloTalk 또는 Tandem을 쓰는 방법이 있습니다.",
+    "원어민과 대화하려면 아이토키(italki)나 HelloTalk가 잘 맞습니다.",
+  ]) assert.equal(pickQuote("HelloTalk", s, names), undefined, s);
+  for (const s of [
+    "HelloTalk는 언제나 원어민과 메시지를 주고받을 수 있습니다.",
+    "누구나 HelloTalk에서 무료로 언어 교환을 시작할 수 있습니다.",
+    "글이나 HelloTalk의 음성 메시지로 연습할 수 있어 편합니다.",
+  ]) assert.equal(pickQuote("HelloTalk", s, names), s);
 });

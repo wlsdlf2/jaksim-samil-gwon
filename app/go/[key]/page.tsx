@@ -42,7 +42,7 @@ export default async function Go({ params }: Props) {
       <section className="lead">
         <h1>{r.label} 3일권</h1>
         <p>
-          {headline(picks, r.noun) ?? (all > 0
+          {headline(picks, r.noun, r.tryIt.replace("직접 ", "")) ?? (all > 0
             ? `이번 주 AI ${first.ai_total}곳이 모두 말한 ${r.noun}은 ${all}개뿐입니다. 거기서부터 3일만 해 보세요.`
             : `이번 주 AI ${first.ai_total}곳이 모두 말한 ${r.noun}은 하나도 없습니다. 그래서 3일씩 ${r.tryIt} 고르는 편이 빠릅니다.`)}
         </p>
