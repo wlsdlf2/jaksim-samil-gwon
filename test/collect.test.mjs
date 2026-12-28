@@ -62,3 +62,10 @@ test("빼기로 한 것은 빠지고 순서는 이어진다. 이름 뒤의 (소�
   ])], ["아이토키"]);
   assert.deepEqual(rows.map((r) => [r.position, r.name]), [[1, "아몬드"]]);
 });
+
+test("지은이 줄과 섞어 쓰라는 문장은 인용하지 않는다", () => {
+  const title = "**『아주 작은 습관의 힘』 (제임스 클리어 지음)**";
+  assert.equal(pickQuote("아주 작은 습관의 힘", title), undefined);
+  assert.equal(pickQuote("아주 작은 습관의 힘", `${title}\n- 특징: 하루 1%씩 나아지는 방법을 알려 줍니다.`), "하루 1%씩 나아지는 방법을 알려 줍니다.");
+  assert.equal(pickQuote("Pimsleur", "예를 들어 듀올링고로 매일 습관을 만들고, 말하기는 italki나 Pimsleur로 보완하는 식입니다."), undefined);
+});

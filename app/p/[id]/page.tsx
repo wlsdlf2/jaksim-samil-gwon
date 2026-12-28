@@ -35,8 +35,8 @@ export default async function PickPage({ params }: Props) {
         <p className="by">AI {p.ai_total}곳 중 {p.ai_count}곳이 말했습니다.</p>
         {p.quote && <blockquote>{p.quote}<cite>{p.quote_ai}</cite></blockquote>}
         <p>{rate
-          ? `3일을 써 본 ${rate.ended.toLocaleString()}장 가운데 ${rate.rate}%가 연장했습니다.`
-          : `3일 뒤에도 계속 쓰는 사람이 얼마나 되는지는 표가 ${MIN_SAMPLE}장 모이면 알려 드립니다.`}</p>
+          ? `3일을 해 본 ${rate.ended.toLocaleString()}장 가운데 ${rate.rate}%가 연장했습니다.`
+          : `3일 뒤에도 계속하는 사람이 얼마나 되는지는 표가 ${MIN_SAMPLE}장 모이면 알려 드립니다.`}</p>
         <StartButton resolution={r.key} pickId={p.id} name={p.name} />
       </article>
       <p className="links">

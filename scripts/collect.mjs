@@ -37,8 +37,9 @@ export function namesIn(sentence, names) {
   return hit;
 }
 
-const COMPLETE = /(?:다|요|죠|음|함|됨)[.!]?["'”’)]*$/;                       // 끝을 맺은 문장
+const COMPLETE = /(?:다|요|죠|있음|없음|좋음|높음|많음|함|됨)[.!]?["'”’)]*$/; // 끝을 맺은 문장
 const HEARSAY = /소개가 많|소개되어|거론|꼽힙니다|꼽혀|언급|평가가 많|알려져/; // 추천 이유가 아니라 전해 들은 말
+const MIXED = /^예를 들어|보완하|병행|조합/; // 다른 추천과 섞어 쓰라는 말
 const LABEL = /^(?:특징|장점|강점|추천 이유|추천 대상|핵심|내용|이유)\s*[:：]\s*/;
 
 /**
@@ -50,7 +51,7 @@ export function quoteFor(name, text, names = [name]) {
   let best;
   const offer = (raw, bonus) => {
     const s = raw.replace(LABEL, "");
-    if (s.length < 15 || s.length > 90 || !COMPLETE.test(s) || /https?:/.test(s)) return;
+    if (s.length < 15 || s.length > 90 || !COMPLETE.test(s) || /https?:/.test(s) || MIXED.test(s)) return;
     const score = bonus - (HEARSAY.test(s) ? 2 : 0) + (s.length >= 25 && s.length <= 70 ? 1 : 0);
     if (!best || score > best.score) best = { quote: s, score };
   };
