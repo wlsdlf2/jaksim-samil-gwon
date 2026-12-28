@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = findResolution(j.resolution)!, t = j.tickets.at(-1)!;
   return {
     title: `${r.label} 3일권 ${t.seq}장째`,
-    description: `${t.pick.name}(으)로 3일씩 이어 가고 있습니다. 나도 3일치만 끊어 보세요.`,
+    description: `${t.pick.name}, 3일씩 이어 가는 중입니다. 나도 3일치만 끊어 보세요.`,
     robots: { index: false },
   };
 }

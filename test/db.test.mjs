@@ -96,6 +96,9 @@ test("새 주가 오면 목록은 바뀌고 예전 표는 남는다", async () =
   await call("save_picks($1::jsonb)", [JSON.stringify(next)]);
   assert.equal((await call("list_picks()")).filter((p) => p.resolution === "move").length, 3);
   assert.equal((await call("get_journey($1)", [t])).tickets[0].pick.name, "예시 운동 앱 라");
+  await call("save_picks($1::jsonb)", [JSON.stringify(next.slice(1))]); // 같은 주에 다시 받아도 빠진 것은 빠진다
+  assert.equal((await call("list_picks()")).filter((p) => p.resolution === "move").length, 2);
+  assert.equal((await call("list_picks()")).filter((p) => p.resolution === "read").length, 4);
 });
 
 test("브라우저 권한으로는 표도 함수도 쓸 수 없다", async () => {

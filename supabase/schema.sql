@@ -15,8 +15,10 @@ create table if not exists picks (
   question_text text not null,
   quote         text,
   quote_ai      text,
+  listed        boolean not null default true,  -- 이번 목록에 있는가. 빠진 추천도 쓰던 표를 위해 남긴다
   unique (resolution, entity_id)
 );
+alter table picks add column if not exists listed boolean not null default true;
 
 create table if not exists journeys (
   token      text primary key default replace(gen_random_uuid()::text, '-', ''),
@@ -59,7 +61,7 @@ $$;
 
 create or replace function pick_json(p picks) returns jsonb language sql stable
 set search_path = public as $$
-  select to_jsonb(p) - 'entity_id'
+  select to_jsonb(p) - 'entity_id' - 'listed'
 $$;
 
 -- 수집기가 한 주 치를 저장한다.
@@ -67,6 +69,8 @@ create or replace function save_picks(p_rows jsonb) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
+  update picks set listed = false
+  where resolution in (select x->>'resolution' from jsonb_array_elements(p_rows) x);
   insert into picks (resolution, entity_id, slug, name, week_start, position, ai_count, ai_total,
                      question_slug, question_text, quote, quote_ai)
   select r.resolution, r.entity_id, r.slug, r.name, r.week_start, r.position, r.ai_count, r.ai_total,
@@ -76,17 +80,16 @@ begin
     slug = excluded.slug, name = excluded.name, week_start = excluded.week_start,
     position = excluded.position, ai_count = excluded.ai_count, ai_total = excluded.ai_total,
     question_slug = excluded.question_slug, question_text = excluded.question_text,
-    quote = excluded.quote, quote_ai = excluded.quote_ai;
+    quote = excluded.quote, quote_ai = excluded.quote_ai, listed = true;
   get diagnostics n = row_count;
   return n;
 end $$;
 
--- 결심마다 가장 최근 주의 추천만
+-- 결심마다 가장 최근에 받은 목록만
 create or replace function list_picks() returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(pick_json(p) order by p.resolution, p.position), '[]')
-  from picks p
-  where p.week_start = (select max(q.week_start) from picks q where q.resolution = p.resolution)
+  from picks p where p.listed
 $$;
 
 create or replace function get_pick(p_id bigint) returns jsonb

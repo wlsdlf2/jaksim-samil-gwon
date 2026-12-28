@@ -42,7 +42,7 @@ export default async function Go({ params }: Props) {
         <p>
           {all > 0
             ? `이번 주 AI ${first.ai_total}곳이 모두 말한 ${r.noun}은 ${all}개뿐입니다. 거기서부터 3일만 해 보세요.`
-            : `이번 주 AI ${first.ai_total}곳이 모두 말한 ${r.noun}은 하나도 없습니다. 그래서 3일씩 직접 써 보고 고르는 편이 빠릅니다.`}
+            : `이번 주 AI ${first.ai_total}곳이 모두 말한 ${r.noun}은 하나도 없습니다. 그래서 3일씩 직접 해 보고 고르는 편이 빠릅니다.`}
         </p>
       </section>
       <article className="ticket first" style={{ background: stock[r.key] }}>

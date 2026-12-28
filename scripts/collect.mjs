@@ -8,27 +8,63 @@ const API = "https://www.genrank.com/api/v2";
 const PER_RESOLUTION = 8;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// 답변을 문장 단위로 나눈다. 표의 줄은 문장이 아니라서 뺀다.
 export function sentencesOf(text) {
   return text
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .split(/(?<=[.!?])\s+|\n+/)
-    .filter((s) => (s.match(/\|/g) ?? []).length < 2) // 표의 줄은 문장이 아니다
+    .filter((s) => (s.match(/\|/g) ?? []).length < 2)
     .map((s) =>
-      s.replace(/\[\d+\]/g, "").replace(/[*_`#>|]+/g, "").replace(/\s+/g, " ")
-        .replace(/^[\s\-•·\d.)]+/, "").trim(),
-    );
+      s.replace(/\[\d+\]/g, "").replace(/[*_`#>|]+/g, "").replace(/\p{Extended_Pictographic}\uFE0F?/gu, "")
+        .replace(/\s+/g, " ").replace(/^[\s\-•·\d.)]+/, "").trim(),
+    )
+    .filter(Boolean);
 }
 
-// 이름이 들어간 짧은 문장 하나만 옮긴다. 전문은 GenRank.com 링크로 읽게 한다.
-export function quoteFor(name, text) {
-  const forms = [name, ...name.split(/[()]/)].map((s) => s.trim()).filter((s) => s.length > 1);
-  return sentencesOf(text).find(
-    (s) => s.length >= 18 && s.length <= 90 && !/https?:/.test(s) && forms.some((f) => s.includes(f)),
-  );
+const formsOf = (name) =>
+  [...new Set([name, ...name.split(/[()]/)].map((s) => s.trim()).filter((s) => s.length > 1))];
+
+/** 문장에 나온 이름들. "아주 작은 습관의 힘"에서 "습관의 힘"을 찾지 않도록 긴 이름부터 지워 가며 본다. */
+export function namesIn(sentence, names) {
+  const pairs = names.flatMap((n) => formsOf(n).map((f) => [f, n])).sort((a, b) => b[0].length - a[0].length);
+  const hit = new Set();
+  let rest = sentence;
+  for (const [form, name] of pairs) {
+    if (!rest.includes(form)) continue;
+    hit.add(name);
+    rest = rest.replaceAll(form, "\u0000");
+  }
+  return hit;
+}
+
+const COMPLETE = /(?:다|요|죠|음|함|됨)[.!]?["'”’)]*$/;                       // 끝을 맺은 문장
+const HEARSAY = /소개가 많|소개되어|거론|꼽힙니다|꼽혀|언급|평가가 많|알려져/; // 추천 이유가 아니라 전해 들은 말
+const LABEL = /^(?:특징|장점|강점|추천 이유|추천 대상|핵심|내용|이유)\s*[:：]\s*/;
+
+/**
+ * 추천마다 옮길 문장 하나를 고른다. 이름만 적힌 제목 줄은 쓰지 않고, 그 아래 설명 문장을 쓴다.
+ * 전문은 옮기지 않고 GenRank.com 링크로 읽게 한다.
+ */
+export function quoteFor(name, text, names = [name]) {
+  const lines = sentencesOf(text);
+  let best;
+  const offer = (raw, bonus) => {
+    const s = raw.replace(LABEL, "");
+    if (s.length < 15 || s.length > 90 || !COMPLETE.test(s) || /https?:/.test(s)) return;
+    const score = bonus - (HEARSAY.test(s) ? 2 : 0) + (s.length >= 25 && s.length <= 70 ? 1 : 0);
+    if (!best || score > best.score) best = { quote: s, score };
+  };
+  lines.forEach((line, i) => {
+    const hit = namesIn(line, names);
+    if (!hit.has(name) || hit.size > 1) return; // 여러 개를 묶어 말한 문장은 이 추천의 이유가 아니다
+    if (COMPLETE.test(line)) offer(line, formsOf(name).some((f) => line.replace(/^[『《「"“]+/, "").startsWith(f)) ? 1 : 0);
+    else if (line.length <= 60 && lines[i + 1] && namesIn(lines[i + 1], names).size === 0) offer(lines[i + 1], 0);
+  });
+  return best;
 }
 
 // 결심 하나의 질문 결과들 -> 추천 목록. AI 여러 곳이 부른 것이 먼저, 같으면 답에서 앞선 것이 먼저.
-export function buildPicks(resolution, results) {
+export function buildPicks(resolution, results, skip = []) {
   const week = results.map((r) => r.week_start).sort().at(-1);
   const current = results.filter((r) => r.week_start === week);
   const answered = new Set();
@@ -42,11 +78,9 @@ export function buildPicks(resolution, results) {
         const item = found.get(e.id) ?? { e, ais: new Set(), ranks: [], question: result.question };
         item.ais.add(res.model_id);
         item.ranks.push(e.rank ?? 99);
-        if (!item.quote) {
-          const quote = quoteFor(e.name, res.response_text);
-          if (quote) Object.assign(item, {
-            quote, quoteAi: names.get(res.model_id) ?? res.model_id, question: result.question,
-          });
+        const q = quoteFor(e.name, res.response_text, res.entities.map((x) => x.name));
+        if (q && (!item.quote || q.score > item.score)) {
+          Object.assign(item, { ...q, quoteAi: names.get(res.model_id) ?? res.model_id, question: result.question });
         }
         found.set(e.id, item);
       }
@@ -54,10 +88,11 @@ export function buildPicks(resolution, results) {
   }
   const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
   return [...found.values()]
+    .filter((x) => !skip.includes(x.e.name))
     .sort((a, b) => b.ais.size - a.ais.size || mean(a.ranks) - mean(b.ranks))
     .slice(0, PER_RESOLUTION)
     .map((x, i) => ({
-      resolution, entity_id: x.e.id, slug: x.e.slug, name: x.e.name, week_start: week,
+      resolution, entity_id: x.e.id, slug: x.e.slug, name: x.e.name.replace(/\s*\((?:소설|책|도서|앱)\)$/, ""), week_start: week,
       position: i + 1, ai_count: x.ais.size, ai_total: answered.size,
       question_slug: x.question.slug, question_text: x.question.text,
       quote: x.quote ?? null, quote_ai: x.quoteAi ?? null,
@@ -92,7 +127,7 @@ async function main() {
       results.push(await fetchQuestion(slug, GENRANK_API_KEY));
       await sleep(6200); // 기본 한도(분당 10건)에 맞춘다
     }
-    const picks = buildPicks(r.key, results);
+    const picks = buildPicks(r.key, results, r.skip.map((x) => x.name));
     if (picks.length < 3) throw new Error(`${r.label}: 추천이 ${picks.length}개뿐이라 저장하지 않습니다.`);
     console.log(`\n${r.label} (${picks[0].week_start})`);
     for (const p of picks) console.log(`  ${p.position}. ${p.name}  AI ${p.ai_count}/${p.ai_total}\n     ${p.quote ?? "(인용 없음)"}`);
