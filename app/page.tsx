@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Holes } from "@/components/Holes";
 import { MyTickets } from "@/components/MyTickets";
-import { Source } from "@/components/Source";
+import { SourceLine } from "@/components/Source";
 import { getBoard, listPicks } from "@/lib/db";
 import { resolutions, stock } from "@/lib/resolutions";
 
@@ -33,10 +33,12 @@ export default async function Home() {
           );
         })}
       </ul>
-      {picks[0] && <div className="wide">{resolutions.map((r) => {
-        const p = picks.find((x) => x.resolution === r.key);
-        return p && <Source key={r.key} pick={p} />;
-      })}</div>}
+      {picks[0] && <div className="wide">
+        <SourceLine items={resolutions.flatMap((r) => {
+          const pick = picks.find((x) => x.resolution === r.key);
+          return pick ? [{ label: r.label, pick }] : [];
+        })} />
+      </div>}
     </div>
   );
 }
