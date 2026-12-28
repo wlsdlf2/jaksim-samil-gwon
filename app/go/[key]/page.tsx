@@ -45,28 +45,30 @@ export default async function Go({ params }: Props) {
             : `이번 주 AI ${first.ai_total}곳이 모두 말한 ${r.noun}은 하나도 없습니다. 그래서 3일씩 ${r.tryIt} 고르는 편이 빠릅니다.`}
         </p>
       </section>
-      <article className="ticket first" style={{ background: stock[r.key] }}>
-        <h2><Link href={`/p/${first.id}`}>{first.name}</Link></h2>
-        <p className="by">AI {first.ai_total}곳 중 {first.ai_count}곳이 말했습니다.</p>
-        {first.quote && <blockquote>{first.quote}<cite>{first.quote_ai}</cite></blockquote>}
-        <ol className="tasks">{r.tasks.map((t, i) => <li key={t}><span className="hole">{i + 1}</span>{t}</li>)}</ol>
-        <StartButton resolution={r.key} pickId={first.id} name={first.name} />
-        {r.note && <p className="note">{r.note}</p>}
-      </article>
-      <section>
-        <h2 className="sub">다른 {r.noun}으로 시작하기</h2>
-        <ul className="others">
-          {rest.map((p) => (
-            <li key={p.id}>
-              <div>
-                <h3><Link href={`/p/${p.id}`}>{p.name}</Link></h3>
-                <p>AI {p.ai_count}곳{p.quote && <>, {p.quote_ai}: “{p.quote}”</>}</p>
-              </div>
-              <StartButton quiet resolution={r.key} pickId={p.id} name={p.name} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="cols">
+        <article className="ticket first" style={{ background: stock[r.key] }}>
+          <h2><Link href={`/p/${first.id}`}>{first.name}</Link></h2>
+          <p className="by">AI {first.ai_total}곳 중 {first.ai_count}곳이 말했습니다.</p>
+          {first.quote && <blockquote>{first.quote}<cite>{first.quote_ai}</cite></blockquote>}
+          <ol className="tasks">{r.tasks.map((t, i) => <li key={t}><span className="hole">{i + 1}</span>{t}</li>)}</ol>
+          <StartButton resolution={r.key} pickId={first.id} name={first.name} />
+          {r.note && <p className="note">{r.note}</p>}
+        </article>
+        <section>
+          <h2 className="sub">다른 {r.noun}으로 시작하기</h2>
+          <ul className="others">
+            {rest.map((p) => (
+              <li key={p.id}>
+                <div>
+                  <h3><Link href={`/p/${p.id}`}>{p.name}</Link></h3>
+                  <p>AI {p.ai_count}곳{p.quote && <>, {p.quote_ai}: “{p.quote}”</>}</p>
+                </div>
+                <StartButton quiet resolution={r.key} pickId={p.id} name={p.name} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
       <div className="wide">
         {[...new Map(picks.map((p) => [p.question_slug, p])).values()].map((p) => <Source key={p.question_slug} pick={p} />)}
       </div>

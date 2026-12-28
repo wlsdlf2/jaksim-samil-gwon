@@ -24,7 +24,7 @@ footer a + a { margin-left: 16px; }
 .lead > p { max-width: 34em; }
 .count { font-weight: 600; }
 .home { display: grid; gap: 32px; }
-.go { display: grid; gap: 28px; }
+.go, .go .cols { display: grid; gap: 28px; }
 .go .sub { margin: 0 0 16px; }
 
 /* 이어진 표 한 줄. 이음매마다 양쪽에 반원 홈이 있다. */
@@ -99,8 +99,9 @@ td, thead th + th { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 900px) {
   .home { grid-template-columns: 1fr 1fr; gap: 40px 64px; align-items: start; padding-top: 24px; }
-  .home .wide, .go .lead, .go .wide { grid-column: 1 / -1; }
-  .go { grid-template-columns: 1fr 1fr; gap: 32px 56px; align-items: start; }
+  .home .wide { grid-column: 1 / -1; }
+  .go { gap: 32px; }
+  .go .cols { grid-template-columns: 1fr 1fr; gap: 32px 56px; align-items: start; }
   .go .ticket { position: sticky; top: 20px; }
 }
 @media (max-width: 420px) {
