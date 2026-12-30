@@ -5,6 +5,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { MyLink } from "@/components/MyLink";
+import { Visits } from "@/components/Visits";
 import { isSample } from "@/lib/db";
 import { siteUrl } from "@/lib/links";
 
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <p>추천은 AI 6곳의 답변에 자주 나온 순서입니다. 품질이나 판매 순위가 아닙니다.</p>
           <p>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> <Link href="/about">데이터와 개인정보</Link></p>
         </footer>
+        <Visits />
       </body>
     </html>
   );

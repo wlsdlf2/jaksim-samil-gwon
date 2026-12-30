@@ -23,6 +23,11 @@ npm test        # DB 규칙과 수집기 테스트
 
 브라우저는 DB에 직접 닿지 않습니다. 서버가 `supabase/schema.sql`의 함수로만 읽고 씁니다. 날짜 계산, 하루 한 번 제한, 중복 발급 방지는 모두 이 함수 안에 있습니다.
 
+## 지표 보기
+
+- 방문 수, 본 페이지, 들어온 경로: Vercel 프로젝트의 Analytics 탭. 3일권 주소의 토큰은 `/t/[token]`으로 가리고 보냅니다.
+- 끊은 표, 뚫은 칸, 연장과 갈아타기: Supabase SQL Editor에서 `supabase/stats.sql` 실행.
+
 ## 쓰는 GenRank.com API 경로
 
 | 경로 | 쓰는 곳 | 호출하는 코드 |
@@ -51,5 +56,5 @@ npm test        # DB 규칙과 수집기 테스트
 ## 쓴 도구와 남의 자료
 
 - 설계와 코드 작성에 Claude(Anthropic)를 썼습니다.
-- Next.js, React, PGlite(테스트와 로컬 실행용)
+- Next.js, React, PGlite(테스트와 로컬 실행용), Vercel Web Analytics(방문 수)
 - 글꼴: Do Hyeon, IBM Plex Sans KR (SIL Open Font License)
